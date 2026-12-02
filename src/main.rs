@@ -610,8 +610,16 @@ fn to_f64(amount: Decimal) -> f64 {
 }
 
 async fn get_quotes(ticker: &Ticker, range: Range) -> Result<Vec<Candle>> {
+    // Yahoo's daily OHLC is already split-adjusted. `Ticker::history` also
+    // multiplies every price by adjclose/close, which removes dividends. On a
+    // high-distribution fund that traded near $50, that prints 2022 JAAA
+    // around $39. Keep the traded, split-adjusted prices.
     let hist = ticker
-        .history(Some(range), Some(Interval::D1), false)
+        .history_builder()
+        .range(range)
+        .interval(Interval::D1)
+        .auto_adjust(false)
+        .fetch()
         .await?;
     Ok(hist)
 }
